@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎲 Dice Roller 🎲</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .roller-section {
+            text-align: center;
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            margin-bottom: 20px;
+        }
+
+        .players-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+        }
+
+        .players-input {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .players-input input {
+            padding: 10px 15px;
+            border: 2px solid #667eea;
+            border-radius: 8px;
+            font-size: 16px;
+            flex: 1;
+            min-width: 200px;
+            max-width: 300px;
+        }
+
+        .players-input button {
+            padding: 10px 20px;
+            font-size: 16px;
+        }
+
+        .players-list {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 10px;
+        }
+
+        .player-tag {
+            padding: 8px 15px;
+            background: white;
+            border: 2px solid #667eea;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s;
+        }
+
+        .player-tag.active {
+            background: #667eea;
+            color: white;
+            font-weight: bold;
+            transform: scale(1.1);
+        }
+
+        .player-tag .remove-player {
+            cursor: pointer;
+            color: #ff6b6b;
+            font-weight: bold;
+            font-size: 18px;
+            line-height: 1;
+        }
+
+        .player-tag.active .remove-player {
+            color: white;
+        }
+
+        .current-player {
+            font-size: 18px;
+            color: #667eea;
+            margin-top: 10px;
+            font-weight: bold;
+        }
+
+        .dice {
+            font-size: 80px;
+            margin: 20px;
+            display: inline-block;
+            min-width: 100px;
+        }
+
+        button {
+            font-size: 20px;
+            padding: 15px 40px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        button:hover {
+            background: #764ba2;
+            transform: scale(1.05);
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: wait;
+        }
+
+        .info {
+            margin-top: 20px;
+            font-size: 14px;
+            color: #666;
+        }
+
+        .source {
+            margin-top: 10px;
+            font-size: 12px;
+            color: #999;
+        }
+
+        .stats-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .stats-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .history-section,
+        .chart-section {
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        h2 {
+            margin-top: 0;
+            color: #667eea;
+        }
+
+        .history-list {
+            max-height: 400px;
+            overflow-y: auto;
+            margin-top: 20px;
+        }
+
+        .history-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            border-bottom: 1px solid #eee;
+            animation: slideIn 0.3s ease;
+            gap: 10px;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .history-player {
+            font-weight: bold;
+            color: #667eea;
+            min-width: 80px;
+        }
+
+        .history-dice {
+            font-size: 24px;
+            flex: 1;
+        }
+
+        .history-sum {
+            font-weight: bold;
+            color: #667eea;
+            font-size: 20px;
+            min-width: 40px;
+            text-align: center;
+        }
+
+        .history-time {
+            font-size: 12px;
+            color: #999;
+            min-width: 70px;
+            text-align: right;
+        }
+
+        .clear-btn {
+            font-size: 14px;
+            padding: 8px 20px;
+            margin-top: 10px;
+            background: #ff6b6b;
+        }
+
+        .clear-btn:hover {
+            background: #ee5a52;
+        }
+
+        .chart {
+            margin-top: 30px;
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-around;
+            height: 300px;
+            padding: 20px 0;
+            position: relative;
+        }
+
+        .chart::after {
+            content: '';
+            position: absolute;
+            bottom: 18px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: #333;
+        }
+
+        .bar-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            flex: 1;
+            margin: 0 2px;
+            height: 100%;
+            position: relative;
+        }
+
+        .bar {
+            width: 100%;
+            background: linear-gradient(to top, #667eea, #764ba2);
+            border-radius: 5px 5px 0 0;
+            transition: height 0.3s ease;
+            position: relative;
+            min-height: 0;
+        }
+
+        .bar:hover {
+            opacity: 0.8;
+        }
+
+        .bar-value {
+            position: absolute;
+            top: -25px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 12px;
+            font-weight: bold;
+            color: #667eea;
+            white-space: nowrap;
+        }
+
+        .bar-label {
+            margin-top: 8px;
+            font-size: 14px;
+            font-weight: bold;
+            color: #333;
+            position: absolute;
+            bottom: -30px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="roller-section">
+            <h1>🎲 Dice Roller 🎲</h1>
+
+            <div class="players-section">
+                <div class="players-input">
+                    <input type="text"
+                           id="playerNameInput"
+                           placeholder="Введите имя игрока"
+                           onkeypress="if(event.key==='Enter') addPlayer()">
+                    <button onclick="addPlayer()">Добавить игрока</button>
+                </div>
+                <div class="players-list" id="playersList"></div>
+                <div class="current-player" id="currentPlayer"></div>
+            </div>
+
+            <div class="dice" id="dice1">🎲</div>
+            <div class="dice" id="dice2">🎲</div>
+            <div>
+                <button id="rollBtn" onclick="rollDice()">Бросить кости</button>
+            </div>
+            <div class="info">Сумма: <span id="sum">-</span></div>
+            <div class="source" id="source">Источник: -</div>
+        </div>
+
+        <div class="stats-container">
+            <div class="history-section">
+                <h2>📜 История бросков</h2>
+                <div class="history-list" id="historyList">
+                    <p style="color: #999; text-align: center;">Пока нет бросков</p>
+                </div>
+                <button class="clear-btn" onclick="clearHistory()">Очистить историю</button>
+            </div>
+
+            <div class="chart-section">
+                <h2>📊 Распределение сумм</h2>
+                <div class="chart" id="chart"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const diceEmojis = ['', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+        let history = [];
+        let players = [];
+        let currentPlayerIndex = 0;
+
+        function loadData() {
+            const savedHistory = localStorage.getItem('diceHistory');
+
+            if (savedHistory) {
+                history = JSON.parse(savedHistory);
+                updateHistory();
+                updateChart();
+            }
+
+            const savedPlayers = localStorage.getItem('dicePlayers');
+
+            if (savedPlayers) {
+                players = JSON.parse(savedPlayers);
+                updatePlayersList();
+            }
+
+            const savedPlayerIndex = localStorage.getItem('currentPlayerIndex');
+
+            if (savedPlayerIndex) {
+                currentPlayerIndex = parseInt(savedPlayerIndex);
+                updateCurrentPlayer();
+            }
+        }
+
+        function saveData() {
+            localStorage.setItem('diceHistory', JSON.stringify(history));
+            localStorage.setItem('dicePlayers', JSON.stringify(players));
+            localStorage.setItem('currentPlayerIndex', currentPlayerIndex.toString());
+        }
+
+        function addPlayer() {
+            const input = document.getElementById('playerNameInput');
+            const name = input.value.trim();
+
+            if (!name) {
+                alert('Введите имя игрока');
+                return;
+            }
+
+            if (players.includes(name)) {
+                alert('Игрок с таким именем уже добавлен');
+                return;
+            }
+
+            players.push(name);
+            input.value = '';
+            updatePlayersList();
+            updateCurrentPlayer();
+            saveData();
+        }
+
+        function removePlayer(index) {
+            if (confirm(`Удалить игрока "${players[index]}"?`)) {
+                players.splice(index, 1);
+
+                if (currentPlayerIndex >= players.length)
+                    currentPlayerIndex = 0;
+
+                updatePlayersList();
+                updateCurrentPlayer();
+                saveData();
+            }
+        }
+
+        function updatePlayersList() {
+            const playersList = document.getElementById('playersList');
+
+            if (players.length === 0) {
+                playersList.innerHTML = '<p style="color: #999;">Добавьте игроков</p>';
+                return;
+            }
+
+            const html = players.map((player, index) => `
+        <div class="player-tag ${index === currentPlayerIndex ? 'active' : ''}">
+          <span>${player}</span>
+          <span class="remove-player" onclick="removePlayer(${index})" title="Удалить">×</span>
+        </div>
+      `).join('');
+
+            playersList.innerHTML = html;
+        }
+
+        function updateCurrentPlayer() {
+            const currentPlayerEl = document.getElementById('currentPlayer');
+
+            if (players.length === 0) {
+                currentPlayerEl.textContent = '';
+                return;
+            }
+
+            currentPlayerEl.textContent = `Ход: ${players[currentPlayerIndex]}`;
+        }
+
+        function nextPlayer() {
+            if (players.length === 0) return;
+
+            currentPlayerIndex = (currentPlayerIndex + 1) % players.length;
+            updatePlayersList();
+            updateCurrentPlayer();
+            saveData();
+        }
+
+        async function rollDice() {
+            const btn = document.getElementById('rollBtn');
+            const dice1El = document.getElementById('dice1');
+            const dice2El = document.getElementById('dice2');
+            const sumEl = document.getElementById('sum');
+            const sourceEl = document.getElementById('source');
+
+            btn.disabled = true;
+            dice1El.textContent = '🎲';
+            dice2El.textContent = '🎲';
+            sumEl.textContent = '...';
+            sourceEl.textContent = 'Получение данных...';
+
+            const animation = setInterval(() => {
+                dice1El.textContent = diceEmojis[Math.floor(Math.random() * 6) + 1];
+                dice2El.textContent = diceEmojis[Math.floor(Math.random() * 6) + 1];
+            }, 100);
+
+            try {
+                try {
+                    const response = await fetch(
+                        'https://www.random.org/integers/?num=2&min=1&max=6&col=1&base=10&format=plain&rnd=new',
+                        { signal: AbortSignal.timeout(5000) }
+                    );
+
+                    if (!response.ok) throw new Error('random.org unavailable');
+
+                    const text = await response.text();
+                    const result = text.trim().split('\n').map(Number);
+
+                    clearInterval(animation);
+                    displayResult(result, 'Random.org (атмосферный шум) 🌩️');
+                    return;
+                } catch (e) {
+                    console.log('random.org failed:', e.message);
+                }
+
+                const array = new Uint32Array(2);
+                crypto.getRandomValues(array);
+                const result = [
+                    (array[0] % 6) + 1,
+                    (array[1] % 6) + 1
+                ];
+
+                clearInterval(animation);
+                displayResult(result, 'Web Crypto API (CSPRNG) 🔐');
+
+            } catch (error) {
+                clearInterval(animation);
+                alert('Ошибка: ' + error.message);
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        function displayResult([dice1, dice2], source) {
+            document.getElementById('dice1').textContent = diceEmojis[dice1];
+            document.getElementById('dice2').textContent = diceEmojis[dice2];
+            const sum = dice1 + dice2;
+            document.getElementById('sum').textContent = sum;
+            document.getElementById('source').textContent = 'Источник: ' + source;
+
+            const playerName = players.length > 0 ? players[currentPlayerIndex] : 'Игрок';
+
+            history.unshift({
+                dice1,
+                dice2,
+                sum,
+                source,
+                player: playerName,
+                time: new Date().toLocaleTimeString('ru-RU')
+            });
+
+            if (history.length > 100)
+                history = history.slice(0, 100);
+
+            nextPlayer();
+            saveData();
+            updateHistory();
+            updateChart();
+        }
+
+        function updateHistory() {
+            const historyList = document.getElementById('historyList');
+
+            if (history.length === 0) {
+                historyList.innerHTML = '<p style="color: #999; text-align: center;">Пока нет бросков</p>';
+                return;
+            }
+
+            const items = history.slice(0, 20).map(h => `
+        <div class="history-item">
+          <span class="history-player">${h.player}</span>
+          <span class="history-dice">${diceEmojis[h.dice1]} ${diceEmojis[h.dice2]}</span>
+          <span class="history-sum">${h.sum}</span>
+          <span class="history-time">${h.time}</span>
+        </div>
+      `).join('');
+
+            historyList.innerHTML = items;
+        }
+
+        function updateChart() {
+            const chart = document.getElementById('chart');
+            const distribution = {};
+
+            for (let i = 2; i <= 12; i++) {
+                distribution[i] = 0;
+            }
+
+            history.forEach(h => {
+                distribution[h.sum]++;
+            });
+
+            const maxCount = Math.max(...Object.values(distribution), 1);
+            const bars = Object.entries(distribution).map(([sum, count]) => {
+                const heightPercent = (count / maxCount) * 100;
+                return `
+          <div class="bar-container">
+            <div class="bar" style="height: ${heightPercent}%">
+              ${count > 0 ? `<div class="bar-value">${count}</div>` : ''}
+            </div>
+            <div class="bar-label">${sum}</div>
+          </div>
+        `;
+            }).join('');
+
+            chart.innerHTML = bars;
+        }
+
+        function clearHistory() {
+            if (history.length === 0)
+                return;
+
+            if (confirm('Очистить всю историю бросков?')) {
+                history = [];
+                saveData();
+                updateHistory();
+                updateChart();
+            }
+        }
+
+        loadData();
+    </script>
+</body>
+
+</html>
